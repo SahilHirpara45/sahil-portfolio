@@ -1,0 +1,98 @@
+---
+slug: insurance-chatbot
+order: 5
+title: AI Insurance Chatbot with Live Agent Handoff
+shortTitle: Insurance Chatbot
+category: Conversational AI
+status: Delivered
+period: Nov to Dec 2024
+summary: "A Dialogflow chatbot for insurance that collects car insurance leads step by step, answers open questions from a knowledge base, and hands the chat to a human agent when the AI's confidence drops below 0.725."
+description: "Case study of an insurance chatbot combining Dialogflow intents, Node.js webhook fulfillment, embedding search and a live agent desk."
+role: Sole engineer, webhook, knowledge base and agent desk
+team: Solo build
+featured: false
+highlights:
+  - value: "6"
+    label: "Insurance lines on the welcome menu"
+  - value: "8 steps"
+    label: "Car insurance lead flow"
+  - value: "0.725"
+    label: "Confidence floor before handoff"
+  - value: "54"
+    label: "Commits over 4 weeks"
+cardTech: [Dialogflow, Node.js, OpenAI, Socket.IO]
+stack:
+  - group: Conversation
+    items: [Dialogflow ES, dialogflow-fulfillment, rich chips payloads]
+  - group: Backend
+    items: [Node.js, Express.js, MongoDB, Mongoose, Socket.IO, JWT]
+  - group: AI
+    items: [OpenAI embeddings, GPT-3.5, cosine similarity]
+  - group: Knowledge ingestion
+    items: [Puppeteer, cheerio, pdf-parse, mammoth]
+  - group: Frontend
+    items: [React, Vite, Tailwind CSS, Formik]
+publishedAt: "2026-11-30"
+---
+
+## Overview
+
+Insurance chats fall into two groups. Some are structured: "I want a car insurance quote" means asking for the car year, make, model and trim, then contact details. Others are open: "Is flood damage covered?" A pure intent bot handles the first group well and fails the second. A pure LLM bot handles the second and makes the first slow and unpredictable.
+
+This chatbot does both, and adds a third path: a real person.
+
+## What it does
+
+**For customers**
+
+- A welcome menu with six insurance lines: car, health, travel, pet, commercial and other
+- A guided car insurance flow: year, make, model and trim chosen from chips, then date of birth, name, email and phone
+- Open questions answered from the company's own content
+- "Speak to an agent" at any point, or automatically when the bot is not confident
+
+**For agents**
+
+- Agent registration and login
+- A live desk with a contact list, chat history and real-time messages over Socket.IO
+- Handoff aware of working hours
+
+## Architecture
+
+```mermaid caption="Dialogflow handles known intents. The fallback goes to the knowledge base, and low confidence goes to a person."
+flowchart TD
+  MSG[Customer message] --> DF{Dialogflow intent match}
+  DF -- Car insurance --> FLOW["Year, make, model, trim, contact details"]
+  FLOW --> ASK{Connect to an agent?}
+  ASK -- Yes --> AGENT[Live agent desk]
+  ASK -- No --> THANKS[Thank you message]
+  DF -- Speak to agent --> AGENT
+  DF -- Fallback --> KB[Embed question and search knowledge base]
+  KB --> CONF{"Similarity at least 0.725?"}
+  CONF -- Yes --> GPT[GPT answers from best chunk]
+  CONF -- No --> AGENT
+```
+
+Dialogflow ES does intent matching. An authenticated Express webhook fulfils each intent with `dialogflow-fulfillment`, sending text plus rich chip payloads for the year, make, model and trim lists. Every exchange is saved to MongoDB, so an agent who takes over sees the whole conversation.
+
+## The hard part: the fallback intent
+
+The default fallback intent is where most bots give up with "Sorry, I didn't get that." Here it calls a small retrieval step:
+
+1. Embed the question with OpenAI embeddings.
+2. Compare it by cosine similarity with chunks crawled from the website and parsed from PDF and Word files.
+3. If the best match scores at least 0.725, GPT answers using that chunk as context.
+4. If not, the chat is routed to a human agent instead of guessing.
+
+That threshold made the bot honest: it answers what the content supports and hands off the rest. I later took the same idea much further in the [RAG System](/projects/rag-system), with a real vector database, top 5 retrieval and citations.
+
+## Outcome
+
+- One bot that handles guided lead capture, open questions and human handoff
+- An agent who takes over a car insurance chat already has the vehicle and contact details in the saved conversation
+- A working pattern for "answer only when confident" that I reused in later AI work
+
+## What I would improve next
+
+- Replace the in-memory similarity scan with a vector database once the knowledge base grows
+- Summarise the chat for the agent at handoff, so they do not have to read the full history
+- Track which questions fall through to agents and turn the common ones into intents or knowledge base entries

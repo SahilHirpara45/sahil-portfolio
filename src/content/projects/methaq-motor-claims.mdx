@@ -1,0 +1,159 @@
+---
+slug: methaq-motor-claims
+order: 1
+title: Methaq Motor Claims Platform
+shortTitle: Methaq Claims
+category: Insurance Platform
+status: Live in production
+period: 2025 to present
+summary: "Claims, recovery and policy modules for a UAE motor insurer's staff CRM and customer apps. I built the multi-role approval chain, the third-party recovery workflow and the salvage and total-loss flows, and worked on-site in the UAE for the rollout."
+description: "Case study of motor insurance claim workflows for a UAE insurer: approval chains, third-party recovery, salvage, settlement and tests around the money paths."
+role: Full stack engineer, claims and recovery modules
+team: "Core engineer on a 35-contributor platform"
+featured: true
+highlights:
+  - value: "1,300+"
+    label: "My commits across 4 repos"
+  - value: "10+"
+    label: "End-to-end claim flows"
+  - value: "39"
+    label: "Test files around money paths"
+  - value: "~40%"
+    label: "Faster claim listing APIs"
+cardTech: [Next.js, TypeScript, Node.js, MongoDB, Jest]
+stack:
+  - group: Staff CRM
+    items: [Next.js, React, TypeScript, MUI, Redux Toolkit, Formik, Yup, CASL, i18next]
+  - group: API
+    items: [Node.js, Express.js, MongoDB, Mongoose, JWT]
+  - group: Quality
+    items: [Jest, migration and rollback scripts]
+  - group: Integrations
+    items: [Premia core insurance system, AWS S3, OCR document checks, UAE Pass]
+confidentialityNote: "Client platform. No customer data, internal hostnames or screenshots of real records are shown. Diagrams and code are simplified and rewritten for this page."
+publishedAt: "2026-11-30"
+---
+
+## Overview
+
+Methaq is a UAE insurer. Its motor business runs on a staff CRM, a customer website, a claim intake app and an Express API, all built by a team at Opash Software and the client. I am one of the core engineers on the claims side: about 1,100 commits to the CRM, 177 to the API, plus work on the customer site and the claim intake app.
+
+I also worked on-site in the UAE during the rollout and soft launch, gathering requirements from claim teams and fixing production issues as they came up.
+
+## The problem
+
+A motor claim is not one form. It is a long workflow with money attached at every step:
+
+- A customer reports an accident. Documents arrive in English and Arabic, from UAE and non-UAE issuers.
+- Surveyors inspect, garages quote, and the claim may become a repair, a cash settlement or a total loss.
+- Several roles must approve amounts, and some can return a claim to an earlier step.
+- If a third party was at fault, Methaq recovers the money from the other insurer, sometimes in several short-paid cycles.
+- Final amounts have to match the core insurance system, Premia, where settlement is booked.
+
+Every rule is a business rule someone in the claims team can quote. A wrong state means money paid twice, or not recovered.
+
+## What I built
+
+**For claim staff (CRM)**
+
+- The multi-role **approval chain**: Claim Agent, HOD, Supervisor and COO steps, Direct Approve, "Return to Claim Agent", and per-role rules for who may reject or return
+- An **Approval Chain Reports** tab and export, so managers can see where claims wait
+- The **third-party insurer (TPI) recovery** flow: registration intake, survey, recovery amount assessment, recovery approval with a required email confirmation, and short-paid cycles
+- **Recovery debit notes** generated as PDFs, with regeneration when details change
+- **Total loss and salvage**: depreciation, transfer certificate approval, salvage list with storage location, the salvage sale section with a CEO signature permission, and a salvage KPI dashboard
+- **Garage quotations**: reject and requote, agency and repair quotes, and a hold on supplementary purchase orders until a quotation is fully approved
+- Loss-adjuster side flow, process aging table and filters for deadlines such as the 72-hour email window
+
+**For policies (CRM, 2025)**
+
+- Commercial vehicle, test plate and new-car proposals; BMI fields for health proposals
+- Standalone policy cancellation with Excel import and export
+- Cancellation documents checked by validate-and-extract APIs (registration card, possession certificate, export certificate, Emirates ID name match)
+- Broker agent pages for discounts, permissions and commission; route and module permissions per role
+
+**For customers**
+
+- The UAE Pass flow for buying motor insurance on the website, compare-quote download and promo code checks
+- Claim intake forms with Emirates ID and driving licence checks, including expiry and non-UAE documents, and a block on duplicate third-party claims by email and police report number
+
+## Architecture
+
+```mermaid caption="Simplified claim lifecycle. Every arrow is guarded by role and amount rules."
+flowchart TD
+  INTAKE["Accident reported, documents checked"] --> SURVEY[Survey and garage quotes]
+  SURVEY --> TYPE{Settlement type}
+  TYPE --> REPAIR[Repair with purchase order]
+  TYPE --> CASH[Cash settlement]
+  TYPE --> TL[Total loss and salvage]
+  REPAIR --> CHAIN[Approval chain]
+  CASH --> CHAIN
+  TL --> CHAIN
+  CHAIN --> TPI{Third party at fault?}
+  TPI -- Yes --> REC["TPI recovery, debit note, recovery check"]
+  TPI -- No --> SETTLE
+  REC --> SETTLE[Settlement in Premia]
+```
+
+The CRM is a Next.js app with MUI, Redux Toolkit, Formik and Yup, CASL for permissions and i18next for English and Arabic with right-to-left layout. The API is Express on MongoDB with Mongoose. Claims logic lives in controllers plus small helper modules, so the money rules can be unit tested without a database.
+
+## The approval chain
+
+Approvals look simple until people start returning claims. The chain had to handle a claim agent who can approve but not reject, a HOD who can return to the agent, and notes that must stay attached to the right step even after a claim goes round twice.
+
+```mermaid caption="A return sends the claim back to the agent. Later roles reopen only after the agent re-approves."
+sequenceDiagram
+  participant A as Claim Agent
+  participant H as HOD
+  participant C as COO
+  A->>H: Approve amount
+  H-->>A: Return to Claim Agent, with note
+  A->>H: Re-approve with change
+  H->>C: Approve
+  C->>C: Final approval
+```
+
+I rebuilt the chain logic as functions that compute, from the stored notes, who can act next, whether a later role blocks final approval, and whether Direct Approve applies. The API enforces them, and the CRM runs matching checks before it shows a button, so staff are not offered an action the server will refuse.
+
+## The hard part: recovery money paths
+
+Third-party recovery is where the edge cases live. The other insurer may pay in several parts. Salvage may be sold in the meantime. Additional recoveries from the garage reduce what is still owed. A credit note must never exceed the remaining outstanding amount.
+
+I moved each rule into a small, pure helper and covered it with tests before wiring it into the flow. A simplified version of the credit-note cap:
+
+```ts
+type Recovery = { approved: number; received: number[]; salvageSold: number; garageRecovered: number };
+
+export function outstanding(r: Recovery) {
+  const paid = r.received.reduce((sum, amount) => sum + amount, 0);
+  return Math.max(0, r.approved - r.salvageSold - r.garageRecovered - paid);
+}
+
+export function creditNoteAmount(r: Recovery, requested: number) {
+  return Math.min(requested, outstanding(r));
+}
+```
+
+Two practices kept this safe in production:
+
+- **Tests first for money.** I wrote 39 Jest test files around recovery, settlement, approval and validation helpers.
+- **Migrations with rollback.** New gates such as "recovery check before settlement" also had to apply to claims already in progress. I wrote guarded migrate and rollback scripts for in-flight repair, cash and total-loss claims, with a written plan reviewed before running them.
+
+## Connected systems
+
+- **Premia**, the core insurance system, is where settlement is booked. The CRM blocks Premia settlement for third-party losses until the recovery check is confirmed.
+- **Document validation APIs** read and validate uploaded documents, so staff see a clear error instead of finding a wrong document days later.
+- **AWS S3** stores documents. I added URL resolution so older document links keep working on every public page.
+
+## Outcome
+
+- 10+ end-to-end claim flows with multi-level approvals live for a UAE insurer
+- Approval, recovery, salvage and settlement rules enforced on both the API and the CRM
+- Reusable components and multi-step claim forms that cut development time for new claim flows by about 30%
+- MongoDB compound indexes and aggregation pipelines that cut average response time for claim listings and dashboards by about 40%
+- Rollout and soft launch supported on-site in the UAE, with requirements and production fixes handled directly with the claims team
+
+## What I would improve next
+
+- Model the claim lifecycle as an explicit state machine shared by the API and the CRM, instead of state rules spread across helpers
+- Contract tests between the CRM and the API for the approval and recovery endpoints
+- A read model for reporting, so heavy dashboards stop competing with live claim traffic
