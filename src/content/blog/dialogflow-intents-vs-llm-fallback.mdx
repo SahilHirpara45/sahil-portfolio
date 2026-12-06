@@ -1,7 +1,7 @@
 ---
 title: "Dialogflow Intents vs LLM Fallback: Lessons from an Insurance Chatbot"
 slug: dialogflow-intents-vs-llm-fallback
-description: Why my insurance chatbot uses Dialogflow for guided flows, embeddings for open questions and a human agent below a confidence threshold.
+description: Why my insurance chatbot uses Dialogflow for guided flows, an AI knowledge base for open questions and a human agent when confidence is low.
 publishedAt: "2026-08-16"
 category: AI Engineering
 tags:
@@ -16,96 +16,34 @@ project: insurance-chatbot
 draft: false
 ---
 
-When people hear "AI chatbot" today, they picture one big language model that handles everything. When I built an [insurance chatbot](/projects/insurance-chatbot), I ended up with three paths instead: Dialogflow intents, a knowledge-base fallback and a human agent. Each one is good at something the others are bad at.
+When I built an [insurance chatbot](/projects/insurance-chatbot), I ended up with three paths instead of one big model: Dialogflow intents, an AI knowledge base and a human agent. Each is good at something the others are not.
 
-This post explains how I split the work and what I would keep if I built it again.
+## Guided flows: Dialogflow
 
-## Two kinds of conversation
+"I want a car insurance quote" needs specific facts in a specific order: year, make, model, trim, then contact details. Dialogflow intents with quick-reply chips handle this best. Tapping "2019" is faster than typing it, and it is always a valid value. A Node.js webhook fills each step with real options and saves the conversation.
 
-Insurance chats come in two shapes.
+## Open questions: the knowledge base
 
-**Guided.** "I want a car insurance quote." The bot needs specific facts in a specific order: car year, make, model, trim, then date of birth, name, email and phone. The answers must be valid values, not free text.
+"Is flood damage covered?" has no fixed flow. Dialogflow's fallback intent sends these to a knowledge base built from the company's website and documents. The question is embedded, matched against that content, and the AI answers from the best match.
 
-**Open.** "Is flood damage covered?" or "Can I add my wife as a driver?" There is no fixed flow. The answer lives somewhere in the company's documents.
+## Low confidence: a real person
 
-An LLM can run a guided flow, but it improvises: it skips steps, accepts "a 2017-ish Honda", or asks for two things at once. An intent bot can answer open questions only if someone wrote an intent for each one, which nobody does.
+If the match is weak, the bot does not guess. The chat moves to a live agent desk where an agent sees the full history and replies in real time over Socket.IO.
 
-## Path 1: Dialogflow for guided flows
-
-```mermaid caption="The car insurance flow. Each step is its own intent, and the webhook supplies the options."
+```mermaid caption="Three paths, one conversation"
 flowchart TD
-  W[Welcome: choose insurance type] --> CAR[Car insurance]
-  CAR --> Y[Year]
-  Y --> MK[Make]
-  MK --> MD[Model]
-  MD --> TR[Trim]
-  TR --> DOB[Date of birth]
-  DOB --> NM[Name]
-  NM --> EM[Email]
-  EM --> PH[Phone]
-  PH --> ASK{Speak to an agent?}
-  ASK -- Yes --> AG[Live agent]
-  ASK -- No --> TY[Thank you]
+  M[Message] --> D{Intent match?}
+  D -- Guided --> F[Dialogflow flow]
+  D -- Open --> K[AI knowledge base]
+  K --> C{Confident?}
+  C -- Yes --> A[AI answer]
+  C -- No --> H[Live agent]
 ```
 
-Each step is an intent with its own webhook handler. The welcome intent offers six insurance lines as chips. The year step returns a list of years as chips, the make step returns makes for that year, and so on. Chips matter more than they look: tapping "2019" is faster than typing it, and it is always a valid value.
+## What I learned
 
-The webhook sends the chips as a Dialogflow rich content payload alongside the text:
+- Use **rules where correctness matters** (collecting data) and **AI where flexibility helps** (open questions)
+- Answer only from the company's own content
+- Always leave a path to a person, with the full chat history
 
-```js
-agent.add("What's the year of your car? For example, 2017.");
-
-const payload = {
-  richContent: [[{ type: "chips", options: years.map((y) => ({ text: y })) }]],
-};
-
-agent.add(new Payload(agent.UNSPECIFIED, payload, { rawPayload: true, sendAsMessage: true }));
-```
-
-The responses are picked at random from a few phrasings per step, so the bot does not sound like a form. Every exchange is saved to MongoDB, so a human who takes over later sees the whole conversation.
-
-## Path 2: embeddings for everything else
-
-Dialogflow's default fallback intent is where most bots say "Sorry, I didn't get that." Mine sends the question to a small retrieval step instead:
-
-1. Embed the question with an OpenAI embedding model.
-2. Compare it by cosine similarity with chunks of the company's website and documents.
-3. Take the best match and its similarity score.
-
-```js
-async function answerFromKnowledgeBase(message) {
-  const { response, confidence } = await processQuery(message);
-
-  if (confidence < 0.725) {
-    return { handoff: true, confidence };
-  }
-  return { handoff: false, response };
-}
-```
-
-If the best chunk scores at least 0.725, GPT answers using that chunk as context. If not, the bot does not guess.
-
-## Path 3: a real person
-
-Below the threshold, or whenever the customer asks for an agent, the chat goes to the live agent desk. Agents log in to a React dashboard, see a contact list and the full history, and reply in real time over Socket.IO. The handoff logic is aware of working hours, so out-of-hours chats can be handled differently from live ones.
-
-This is the part I would defend hardest in a design review. A wrong answer about coverage is worse than a slow one. Customers forgive "let me connect you to someone". They do not forgive being told they are covered when they are not.
-
-## What I would keep
-
-- **Structured flows stay structured.** For anything that collects data, intents and chips beat free-form generation on speed, validity and predictability.
-- **The fallback is retrieval, not a raw LLM call.** The model only answers from the company's own content.
-- **A number decides the handoff.** A similarity threshold is crude, but it is explicit, testable and easy to tune.
-- **The human sees everything.** Saving every message made handoff smooth.
-
-## What I would change
-
-The knowledge base compared the question with every stored embedding in application code. That is fine for a small site and slow for a big one. In my later [RAG System](/projects/rag-system) I moved to a vector database (ChromaDB), retrieved the top 5 chunks instead of one, averaged their scores for a steadier confidence signal, and added citations. I wrote that up in [Building a RAG Chatbot That Knows When Not to Answer](/blog/rag-chatbot-that-knows-when-not-to-answer).
-
-If I rebuilt the chatbot today, I would also:
-
-- Summarise the conversation for the agent at handoff
-- Log every fallback question, then turn the common ones into intents or knowledge-base entries
-- Let an LLM extract fields from a free-text first message ("2019 Civic, I'm 32") and pre-fill the guided flow, while Dialogflow still validates each value
-
-The lesson I took from this project: use the LLM where flexibility helps, use rules where correctness matters, and always leave a path to a person.
+I took the knowledge-base idea further in my [RAG System](/projects/rag-system), with a vector database, top-5 retrieval and citations on every answer.

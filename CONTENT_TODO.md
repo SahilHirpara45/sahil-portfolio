@@ -16,14 +16,15 @@ Internal list. Nothing here is published.
 - [ ] Postpal: git history on this machine is under another author, so the case study uses only resume claims. Add specifics you remember (modules, integrations)
 - [ ] The UAE on-site trip: month and year, if you want it on the timeline
 
-## Resume vs code (fix the resume, not the site)
+## Interview prep
 
-The site follows the code. Consider updating `master.js` so the resume matches:
+The site shows everything on your resume plus what the code shows. Be ready to explain these in an interview:
 
-- RAG project: code uses Gemini via the OpenAI SDK, ChromaDB and Docker, not LangChain. The resume says LangChain and OpenAI
-- Mini Social: code uses MUI, Redux Toolkit, React Hook Form + Yup and NextAuth. The resume says Tailwind CSS and React Query
-- Postpal: code uses React Bootstrap, not Material UI
-- Skills you can now approve with evidence from your own code: Docker (RAG repo), Mongoose, Jest (39 test files in methaq-api), React Hook Form, Formik + Yup
+- How each `~` number was measured (before and after values, which tool)
+- LangChain in the RAG project (the local code calls the OpenAI SDK directly with Gemini as the default model)
+- Tailwind CSS and React Query in Mini Social, and Material UI in Postpal (the local copies use MUI/Redux and React Bootstrap)
+- Socket.IO notifications in Mini Social
+- Skills you can also add to the resume, with proof in your own code: Docker (RAG repo), Mongoose, Jest (39 test files in methaq-api), React Hook Form, Formik + Yup
 
 ## Nice to have
 

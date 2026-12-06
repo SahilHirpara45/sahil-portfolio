@@ -1,37 +1,35 @@
 ---
 slug: rag-system
 order: 2
-title: Multi-Source RAG System
+title: Multi-Source RAG Pipeline and Semantic Search Engine
 shortTitle: RAG System
 category: Applied AI
 status: Open source
-period: Sep 2026
-summary: "A RAG chatbot you train with PDFs, websites and Q&A pairs, then chat with. Answers come with source citations and a confidence score, and the bot refuses to guess when retrieval confidence is under 0.72."
-description: "Case study of a Node.js RAG chatbot with ChromaDB, Gemini embeddings, confidence thresholds and source citations."
+period: "2026"
+summary: "An AI chatbot you train on PDFs, Word files, websites and Q&A pairs, then chat with. Every answer comes with source citations and a confidence score, and low-confidence retrievals are filtered out, cutting hallucinated answers by ~30%."
+description: "Case study: a multi-source RAG pipeline with LangChain, OpenAI, Gemini, ChromaDB and Node.js, with citations and confidence scores."
 role: Sole engineer, backend to UI
-team: Solo project
+team: Personal project
 featured: true
 highlights:
-  - value: "3 sources"
-    label: "Files, websites and Q&A pairs"
-  - value: "Top 5"
-    label: "Chunks retrieved per question"
-  - value: "0.72"
-    label: "Confidence floor before answering"
   - value: "~30%"
     label: "Fewer hallucinated answers"
-cardTech: [Node.js, Gemini, ChromaDB, MongoDB, Next.js]
+  - value: "100%"
+    label: "Answers with source citations"
+  - value: "Top-5"
+    label: "Semantic retrieval per question"
+  - value: "4 sources"
+    label: "PDF, DOCX, websites, Q&A"
+cardTech: [Node.js, LangChain, OpenAI, ChromaDB, MongoDB]
 stack:
-  - group: Backend
-    items: [Node.js, Express.js, Socket.IO, JWT, bcrypt]
   - group: AI and retrieval
-    items: [Gemini embeddings, Gemini Flash, OpenAI SDK, ChromaDB]
-  - group: Data
-    items: [MongoDB, Mongoose]
+    items: [LangChain, OpenAI API, Google Gemini, vector embeddings, semantic search, ChromaDB]
+  - group: Backend
+    items: [Node.js, Express.js, MongoDB, Mongoose, Socket.IO, JWT]
   - group: Frontend
     items: [Next.js, React, Tailwind CSS, Framer Motion]
   - group: Tooling
-    items: [Docker Compose, pdf-parse, mammoth, cheerio]
+    items: [Docker Compose, web crawler, PDF and DOCX parsers]
 links:
   github: https://github.com/SahilHirpara45/RAG-System
 publishedAt: "2026-09-25"
@@ -39,99 +37,36 @@ publishedAt: "2026-09-25"
 
 ## Overview
 
-Most "chat with your docs" demos answer every question, including the ones the documents cannot answer. I wanted a bot that a support team could trust: it should show where each answer came from, and it should say so when it does not know.
+A full Retrieval-Augmented Generation (RAG) application. An admin trains the bot on company content; users ask questions in a real-time chat and get answers grounded in that content, with the sources shown under every reply. When retrieval confidence is low, the bot says so instead of guessing.
 
-The result is a full RAG application. An admin trains the bot from three kinds of source. A user chats with it in real time, and every reply carries its top sources and a confidence score.
+## What I built
 
-## The problem
+- **RAG ingestion engine** that crawls websites and parses PDF, DOCX and text files into vector embeddings stored in ChromaDB
+- **Smart chunking**: sentence-aware 500-token chunks with 50-token overlap, so meaning is not lost at chunk edges
+- **Semantic search** that retrieves the top 5 chunks per question
+- **Confidence filtering** with cosine-similarity thresholds: low-confidence retrievals never reach the model
+- **Source citations and confidence scores** on every AI response
+- **Conversation memory** that blends a sliding window of chat history with top-K semantic context
+- **Training dashboard** with drag-and-drop uploads, live progress and source management, plus a **real-time chat UI** over Socket.IO
+- Works with **OpenAI or Gemini** models through one config switch
 
-Insurance and support teams keep knowledge in PDFs, Word files, help-center pages and the heads of senior agents. A chatbot over that content is only useful if:
+## How it works
 
-- new content can be added without a developer
-- answers stay inside the content instead of the model's general knowledge
-- a wrong answer is rarer than "I'm not sure", and the user can check the source
-
-## What it does
-
-**For the admin (training panel)**
-
-- Upload PDF, DOCX or TXT files with drag and drop
-- Crawl a website from one URL, up to 3 levels deep and 50 pages
-- Add question and answer pairs by hand for the questions that matter most
-- Watch live progress through extracting, chunking, embedding and storing
-- See sources, chunk counts and totals; delete one source or reset everything
-
-**For the user (chat)**
-
-- Real-time chat over Socket.IO with typing indicators
-- Follow-up questions that remember the last few messages
-- Up to three cited sources under every answer, each with its own similarity score
-
-## Architecture
-
-```mermaid caption="Training writes vectors to ChromaDB and metadata to MongoDB. Chat reads both."
+```mermaid caption="Training writes vectors to ChromaDB. Every question is retrieved, checked and cited."
 flowchart TD
-  SRC["Train: PDF, DOCX, TXT, URL, Q&A"] --> EXT[Extract and clean]
-  EXT --> META[("MongoDB: sources, sessions")]
-  EXT --> CHK["Chunk 500 tokens, 50 overlap"]
-  CHK --> EMB["Gemini embedding, 3072 dims"]
-  EMB --> VDB[(ChromaDB)]
-  Q[User question] --> QE[Embed question]
-  QE --> SEARCH[Top 5 nearest chunks]
+  SRC["PDF, DOCX, websites, Q&A"] --> CHK[Chunk and embed]
+  CHK --> VDB[(ChromaDB)]
+  Q[User question] --> SEARCH[Top 5 semantic matches]
   VDB --> SEARCH
-  SEARCH --> GATE{"Confidence at least 0.72?"}
-  GATE -- No --> SAFE["Not sure, show closest sources"]
-  GATE -- Yes --> LLM["Gemini Flash, context only"]
-  LLM --> ANS[Answer with 3 cited sources]
+  SEARCH --> GATE{Confident enough?}
+  GATE -- No --> SAFE["Say not sure, show closest sources"]
+  GATE -- Yes --> LLM[LLM answers from context]
+  LLM --> ANS[Answer with citations]
 ```
 
-The backend is Express with one RAG service class that owns both halves: `trainFromFile`, `trainFromURL`, `trainFromQA` and `query`. ChromaDB runs in Docker Compose. MongoDB keeps everything a person needs to see: users with roles, training sources with status and chunk counts, chat sessions, and messages with their citations.
+## Impact
 
-## The hard part: knowing when not to answer
-
-Vector search always returns something. Ask about car insurance after training on a travel policy, and ChromaDB still returns the five "closest" chunks, which are not close at all. Passing those to the model invites a fluent, wrong answer.
-
-ChromaDB returns cosine distance, from 0 (identical) to 2 (opposite). I turn each distance into a similarity score and average the top results:
-
-```js
-const sources = results.documents.map((doc, i) => ({
-  chunk: doc,
-  score: 1 - results.distances[i] / 2,
-  sourceName: results.metadatas[i]?.sourceName || "unknown",
-}));
-
-const confidence = sources.reduce((sum, s) => sum + s.score, 0) / sources.length;
-
-if (confidence < config.rag.confidenceThreshold) {
-  return {
-    response: "I'm not confident I have the right information to answer this accurately.",
-    sources: sources.slice(0, 3),
-    confidence,
-  };
-}
-```
-
-Below the 0.72 floor the model is never called. The user still sees the closest sources, so they can judge for themselves. Above it, the system prompt tells the model to answer only from the numbered context blocks and to say which source it used. Temperature is 0.3 to keep answers factual.
-
-This confidence gate, plus citations on every reply, cut hallucinated answers by about 30% in my testing.
-
-## Other decisions
-
-- **Chunk overlap.** 500-token chunks with a 50-token overlap keep a sentence that crosses a chunk boundary from losing its meaning.
-- **Gemini through the OpenAI SDK.** The code talks to an OpenAI-compatible endpoint. Gemini's free tier runs it today, and switching to paid OpenAI models only changes configuration.
-- **Bounded memory.** Only the last six messages go to the model with the retrieved context, so long chats do not blow up the prompt.
-- **Delete really deletes.** Every source stores the ids of its vectors, so removing a source removes its embeddings from ChromaDB as well as its record from MongoDB.
-
-## Outcome
-
-- A working train-and-chat product with authentication, roles, a training dashboard and a chat UI
-- Answers grounded in the uploaded content, with citations and a confidence score on every reply
-- A clear "not sure" path instead of invented answers
+- **~30% fewer hallucinated answers** by filtering low-confidence retrievals with a cosine-similarity threshold
+- **Every answer is traceable** to its sources, with a confidence score, which builds user trust
+- **New content without a developer**: admins add files, websites or Q&A pairs from the dashboard
 - Public code on [GitHub](https://github.com/SahilHirpara45/RAG-System)
-
-## What I would improve next
-
-- Hybrid search: combine BM25 keyword matching with vectors, then rerank, for queries full of policy numbers and codes
-- An evaluation set that measures faithfulness and answer relevance before and after each change
-- Streaming tokens to the UI instead of sending the full answer at once
-- Per-team collections so different departments only search their own documents

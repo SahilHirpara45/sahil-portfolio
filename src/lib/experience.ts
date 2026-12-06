@@ -27,20 +27,20 @@ export const experienceEntries: ExperienceEntry[] = [
     start: "Jul 2023",
     end: "Present",
     summary:
-      "Full stack and AI work for international clients in insurance and marketplaces, from database schema and APIs to production UI, plus on-site rollout in the UAE.",
+      "Full stack and AI engineering for international clients in insurance, fintech and marketplaces, from database schema and APIs to high-performance UI, including on-site product rollout in the UAE.",
     projects: [
       {
         name: "Methaq Insurance",
-        context: "UAE motor insurance claims platform",
+        context: "UAE client, motor insurance claims platform",
         caseStudy: "/projects/methaq-motor-claims",
         points: [
-          "Delivered a large-scale motor insurance claims platform for a UAE insurer with Next.js, TypeScript and Node.js, covering 10+ end-to-end claim flows with multi-level approvals.",
-          "Built the multi-role approval chain (Claim Agent, HOD, Supervisor, COO), Direct Approve and Return to Claim Agent, with an approval-chain report and export.",
-          "Built the third-party recovery workflow: intake, survey, recovery assessment, debit-note PDFs, short-paid cycles and a recovery check that gates settlement in the core insurance system.",
-          "Architected reusable React components and multi-step claim forms with conditional validation, document uploads and live status tracking, cutting development time for new claim flows by ~30%.",
+          "Delivered a large-scale motor insurance claims platform for a UAE insurer using Next.js, TypeScript and Node.js, covering 10+ end-to-end claim flows with multi-level approvals and full edge-case handling.",
+          "Architected a reusable, type-safe React.js component library and multi-step claim forms with complex conditional validations, document uploads and live status tracking, cutting development time for new claim flows by ~30%.",
+          "Designed Node.js and Express.js REST APIs for claim submission, multi-level approval workflows, document handling and status transitions, secured with JWT authentication and Role-Based Access Control (RBAC).",
+          "Improved page load time by ~35% and raised Lighthouse performance scores to 90+ using Server-Side Rendering (SSR), code splitting, lazy loading, memoization and API payload optimization.",
           "Optimized MongoDB queries with compound indexes and aggregation pipelines, reducing average API response time by ~40% for claim listings and reporting dashboards.",
-          "Wrote 39 Jest test files around recovery, settlement and approval helpers, and in-flight data migrations with rollback scripts.",
-          "Worked on-site in the UAE during rollout and soft launch, gathering requirements with client stakeholders and resolving production issues in real time.",
+          "Built the multi-role approval chain, third-party recovery workflow with debit-note PDFs, and total loss and salvage flows, backed by 39 automated test files.",
+          "Worked on-site in the UAE during product rollout and soft launch, gathering requirements directly with client stakeholders and resolving critical production issues in real time.",
         ],
       },
       {
@@ -49,18 +49,22 @@ export const experienceEntries: ExperienceEntry[] = [
         href: "https://mini-social-rho.vercel.app",
         caseStudy: "/projects/mini-social",
         points: [
-          "Developed a two-sided marketplace where brands launch campaigns and creators request to join, with role-based dashboards and automatic campaign activation once creator limits are reached.",
-          "Built the multi-step campaign brief builder and the content review workflow where brands approve or reject creator submissions with feedback.",
-          "Implemented real-time notifications and campaign status updates, reducing content-approval turnaround for brands by ~40%.",
+          "Developed a two-sided marketplace where brands launch advertising campaigns and creators discover and request to join them, with role-based dashboards and automatic campaign activation once creator limits are reached.",
+          "Built responsive, data-rich dashboards with Next.js, TypeScript, Tailwind CSS and React Query, using server-state caching to cut redundant API calls by ~50%.",
+          "Modeled a multi-stage campaign lifecycle (draft, live, content review, completed) in Node.js and MongoDB with enforced status transitions, content approval or rejection by brands, and creator reward calculation.",
+          "Implemented real-time notifications and campaign status updates with Socket.io, reducing content-approval turnaround for brands by ~40%.",
+          "Built the content review workflow that lets brands approve or reject creator submissions with feedback, using Redux Toolkit for predictable state across campaign stages.",
         ],
       },
       {
         name: "Postpal",
         context: "Global shopping and courier platform, admin panel",
+        href: "https://postpal-admin.web.app",
         caseStudy: "/projects/postpal-admin",
         points: [
-          "Built the super-admin panel for a cross-border shopping and courier platform, managing orders from purchase on behalf of users to international delivery.",
-          "Developed data-heavy modules for orders, packages, shipments and users with server-side pagination, filters, search and bulk actions across 10K+ records.",
+          "Built the super-admin panel for a cross-border shopping and courier platform in React.js and Material UI, managing orders, packages and shipments from purchase to international delivery across 10K+ records.",
+          "Developed data-heavy admin modules for orders, packages, shipments and users with server-side pagination, advanced filters, search and bulk actions.",
+          "Implemented backend logic on Firebase (Firestore, Authentication) for order processing, package consolidation and shipment tracking, with granular role-based admin permissions.",
         ],
       },
     ],
@@ -74,22 +78,22 @@ export const experienceEntries: ExperienceEntry[] = [
     end: "Jun 2023",
     note: "Started as intern",
     summary:
-      "Joined as an intern and was leading a small team within months, building React.js products for fintech and workforce clients.",
+      "Joined as an intern and grew to team lead within months, building React.js and Next.js products for fintech and workforce clients.",
     projects: [
       {
         name: "WFHGO",
         context: "Workforce productivity and time tracking platform",
         points: [
-          "Grew from intern to team lead within months on a React.js and Firebase app: set up the project structure and coding standards and coordinated tasks across a 4-member team.",
-          "Built time tracking, attendance, calendar and task modules, plus session and participant analytics dashboards for managers.",
+          "Grew from intern to team lead within months on a React.js and Firebase workforce productivity app: set up the project structure and coding standards and coordinated tasks across a 4-member team.",
+          "Built time tracking, attendance, calendar and task management modules, plus session and participant analytics dashboards giving managers real-time insight into team productivity.",
         ],
       },
       {
         name: "Cashremit",
         context: "International money transfer app",
         points: [
-          "Built responsive money-transfer flows in React.js and Next.js: live exchange rates, fee calculation, recipient management and transaction history.",
-          "Integrated REST APIs with Redux Toolkit for predictable state across multi-step transfer and verification flows.",
+          "Built responsive money-transfer flows in React.js and Next.js, including live exchange-rate display, fee calculation, recipient management and transaction history.",
+          "Integrated REST APIs with Redux Toolkit for predictable state management across multi-step transfer and verification flows.",
         ],
       },
     ],

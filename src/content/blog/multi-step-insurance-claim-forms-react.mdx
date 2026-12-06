@@ -1,7 +1,7 @@
 ---
 title: "Multi-Step Insurance Claim Forms in React: Rules That Follow the Documents"
 slug: multi-step-insurance-claim-forms-react
-description: Patterns I use for claim and cancellation forms where required documents depend on the vehicle, the country of issue and the claim type.
+description: Patterns I use for insurance claim forms where required documents depend on the vehicle, the country of issue and the claim type.
 publishedAt: "2026-11-08"
 category: Frontend
 tags:
@@ -16,118 +16,39 @@ project: methaq-motor-claims
 draft: false
 ---
 
-An insurance claim form looks like a normal multi-step form until you list the rules. On the motor insurance platform I work on, what a customer must upload depends on whether the vehicle is private or commercial, whether their documents were issued in the UAE, whether a third party is involved, and what type of property was damaged.
+On the [motor insurance claims platform](/projects/methaq-motor-claims) I work on, what a customer must upload depends on the vehicle type, where their documents were issued and whether a third party is involved. Here are the patterns that keep forms like these manageable. The code is simplified for this post.
 
-Hard-coding those rules into JSX gets messy fast. Here are the patterns I rely on for claim and cancellation forms. The code is simplified and written for this post, not taken from the client codebase.
+## 1. Requirements as data, not JSX
 
-## Rule 1: requirements are data, not JSX
-
-The first version of most claim forms has `if` statements scattered through the components: show the trade licence upload if commercial, hide Emirates ID if the owner is a company, and so on. Every new rule touches three files.
-
-Instead, describe the requirements once, as data, and let the form read them:
+Describe the document rules once, and let every step read them:
 
 ```ts
-type VehicleType = "private" | "commercial";
+type ClaimContext = { vehicleType: "private" | "commercial"; thirdPartyInvolved: boolean };
 
-type ClaimContext = {
-  vehicleType: VehicleType;
-  emiratesIdIssuedInUae: boolean;
-  thirdPartyInvolved: boolean;
-};
-
-type DocRule = {
-  key: string;
-  label: string;
-  required: (c: ClaimContext) => boolean;
-};
-
-export const claimDocuments: DocRule[] = [
+export const claimDocuments = [
   { key: "policeReport", label: "Police report", required: () => true },
   { key: "drivingLicence", label: "Driving licence", required: () => true },
-  { key: "emiratesId", label: "Owner Emirates ID", required: (c) => c.vehicleType === "private" && c.emiratesIdIssuedInUae },
-  { key: "tradeLicence", label: "Trade licence", required: (c) => c.vehicleType === "commercial" },
-  { key: "otherPartyDetails", label: "Third party details", required: (c) => c.thirdPartyInvolved },
+  { key: "tradeLicence", label: "Trade licence", required: (c: ClaimContext) => c.vehicleType === "commercial" },
+  { key: "otherParty", label: "Third party details", required: (c: ClaimContext) => c.thirdPartyInvolved },
 ];
 ```
 
-The upload step renders `claimDocuments.filter((d) => d.required(context))`. The review step lists the same filtered array. The validation schema reads it too. When the claims team adds a rule, one line changes.
+The upload step, the review step and validation all use the same list. A new rule is one new line.
 
-```mermaid caption="One rules list drives the upload step, the review step and validation."
-flowchart TD
-  RULES[Document rules as data] --> UP[Upload step shows required docs]
-  RULES --> REV[Review step lists what was uploaded]
-  RULES --> VAL[Validation schema]
-  CTX[Answers from earlier steps] --> RULES
-```
+## 2. Validation that catches problems early
 
-## Rule 2: validation follows the same context
+Yup schemas with conditional rules catch an expired driving licence or a name in the wrong format at the form, not days later at a claims agent's desk.
 
-With Yup, conditional rules read naturally with `when`. The important part is that the condition uses the same fields as the document rules, not a parallel copy of the logic:
+## 3. No submit while documents are being checked
 
-```ts
-import * as yup from "yup";
+Uploads are validated by a server API that reads each document. While any upload is still being checked, the submit button is disabled and says "Checking documents...". A disabled button with no explanation is the most common cause of "the form is broken" tickets.
 
-export const driverSchema = yup.object({
-  vehicleType: yup.mixed<VehicleType>().oneOf(["private", "commercial"]).required(),
-  fullName: yup
-    .string()
-    .required("Enter the full name")
-    .matches(/^[A-Za-z .'-]+$/, "Use the English name as printed on the licence"),
-  licenceExpiry: yup
-    .date()
-    .required("Enter the licence expiry date")
-    .min(new Date(), "This driving licence has expired"),
-  plateNumber: yup.string().when("plateCountry", {
-    is: "UAE",
-    then: (s) => s.required("Enter the plate number"),
-    otherwise: (s) => s.required("Enter the plate number").max(10, "Use up to 10 characters"),
-  }),
-});
-```
+## 4. Stop duplicates
 
-Three rules from real claims are in that schema: the name must be entered in English, an expired licence is caught at the form instead of days later by a claims agent, and plate numbers from outside the UAE follow a different length rule, so the check depends on the plate country.
+The same accident can be reported twice. A check on the email and police report number blocks a duplicate third-party claim.
 
-## Rule 3: do not let people submit while a document is still being checked
+## 5. One step, one schema
 
-Our uploads are validated by a server API that reads the document and checks it is the right type, sometimes extracting fields such as the name on an Emirates ID. That takes a few seconds. If the user clicks Submit during those seconds, you get a claim with a document that later fails validation.
+Each step validates only its own fields and saves to a shared store, so users never see errors for fields they have not reached. The final step reviews everything in one place.
 
-The fix is to treat "checking" as a state of each upload, and block submit while any upload is checking or has failed:
-
-```tsx
-type UploadState = "empty" | "checking" | "valid" | "invalid";
-
-function SubmitButton({ uploads }: { uploads: Record<string, UploadState> }) {
-  const states = Object.values(uploads);
-  const busy = states.includes("checking");
-  const blocked = busy || states.includes("invalid");
-
-  return (
-    <button type="submit" disabled={blocked} aria-disabled={blocked}>
-      {busy ? "Checking documents..." : "Submit claim"}
-    </button>
-  );
-}
-```
-
-The button label says why it is disabled. A greyed-out button with no explanation is the most common cause of "the form is broken" support tickets.
-
-## Rule 4: stop duplicates at the door
-
-Third-party claims had a specific risk: the same accident reported twice. We added a restriction on creating a new third-party claim when the email and police report number match an existing one.
-
-Client-side guards, such as disabling the button after the first click, help with double clicks. They cannot see a submission made from another device, so the strongest version of this check lives on the server, next to the data.
-
-## Rule 5: each step validates only itself
-
-In a multi-step form, each step should validate its own fields when the user clicks Next, and write its values to a shared store. Validating the whole form on every step shows errors for fields the user has not reached yet. On the [Mini Social brief builder](/projects/mini-social) every step is its own React Hook Form instance with its own Yup schema, all writing to one Redux store, and the review step reads from that store.
-
-## A checklist for your next claim form
-
-- Write the document rules down as data before writing components
-- Use the same context for document rules and validation
-- Treat "being checked" as a real state and explain disabled buttons
-- Catch expired and wrongly formatted documents in the form
-- Put duplicate detection on the server
-- Validate one step at a time, then review everything in one place
-
-Forms are where insurance products win or lose customers. Most of the work is not the UI. It is getting the rules out of people's heads and into one place the code can read.
+These patterns, together with a reusable component library, helped cut development time for new claim flows by about **30%**.

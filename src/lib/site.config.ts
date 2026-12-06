@@ -57,9 +57,9 @@ export const site = {
 
 export const proof = [
   { value: "4.5+", label: "Years building production web apps" },
-  { value: "1,300+", label: "Commits to a UAE insurer's claims platform" },
-  { value: "10+", label: "Claim flows with multi-level approvals" },
-  { value: "UAE", label: "On-site for rollout and soft launch" },
+  { value: "10+", label: "Insurance claim flows delivered for a UAE insurer" },
+  { value: "~40%", label: "Faster APIs through MongoDB optimization" },
+  { value: "1,300+", label: "Commits shipped to a live insurance platform" },
 ] as const;
 
 export const snapshot = [

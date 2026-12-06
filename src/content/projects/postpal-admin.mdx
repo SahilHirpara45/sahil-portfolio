@@ -1,35 +1,31 @@
 ---
 slug: postpal-admin
 order: 4
-title: Postpal Shopping and Courier Admin
+title: Postpal Global Shopping and Courier Admin
 shortTitle: Postpal Admin
 category: Admin Platform
 status: Live
 period: Client project
-summary: "The super-admin panel for a cross-border shopping and courier service, where staff buy products on behalf of users and ship them internationally. I built order, package, shipment and user modules over 10K+ records."
-description: "Case study of a React and Firebase super-admin panel that manages cross-border orders, packages and shipments for a courier platform."
-role: Frontend and Firebase developer, admin modules
+summary: "The super-admin panel for a cross-border shopping and courier platform: orders, packages and shipments managed from purchase on behalf of users to international delivery, across 10K+ records."
+description: "Case study: a React.js, Material UI and Firebase super-admin panel for a cross-border shopping and courier platform."
+role: Frontend and Firebase developer
 team: Opash Software client team
 featured: false
 highlights:
   - value: "10K+"
-    label: "Records in admin tables"
+    label: "Records managed"
   - value: "4"
-    label: "Core modules I built"
+    label: "Core admin modules"
   - value: "End to end"
     label: "Purchase to delivery"
-  - value: "Role based"
-    label: "Admin permissions"
-cardTech: [React, Redux Toolkit, Firebase, Bootstrap]
+  - value: "Granular"
+    label: "Role-based permissions"
+cardTech: [React.js, Material UI, Firebase, Redux Toolkit]
 stack:
   - group: Frontend
-    items: [React, Redux Toolkit, React Bootstrap, Formik, Yup]
-  - group: Data and auth
-    items: [Firebase Firestore, Firebase Authentication]
-  - group: UI tooling
-    items: [Chart.js, data tables, PDF export]
-  - group: Hosting
-    items: [Firebase Hosting]
+    items: [React.js, Material UI, React Bootstrap, Redux Toolkit, Formik, Yup, Chart.js]
+  - group: Backend
+    items: [Firebase Firestore, Firebase Authentication, Firebase Hosting]
 links:
   live: https://postpal-admin.web.app
   liveNote: Staff login required
@@ -38,47 +34,31 @@ publishedAt: "2026-11-30"
 
 ## Overview
 
-Postpal lets people in one country shop from stores in another. Staff buy the product on the user's behalf, receive it at a warehouse, consolidate packages and ship them internationally. The super-admin panel is where all of that is tracked.
-
-## The problem
-
-Every order passes through several hands: purchase, warehouse, consolidation, shipping and delivery. Staff needed to find any order quickly, see where it is, act on many at once, and only see the actions their role allows.
+Postpal lets people shop from stores in other countries. Staff buy products on the user's behalf, receive them at a warehouse, consolidate packages and ship them internationally. I built the super-admin panel that runs that whole operation.
 
 ## What I built
 
-- **Orders**: the full lifecycle from purchase on behalf of the user to international delivery
-- **Packages**: receiving and consolidation into shipments
-- **Shipments**: tracking through to delivery
-- **Users**: customer and staff management with role-based admin permissions
+- **Super-admin panel** for the full order lifecycle, from product purchase on behalf of users to international shipment and delivery
+- **Data-heavy modules** for orders, packages, shipments and users in React.js and Material UI
+- **Server-side pagination, advanced filters, search and bulk actions** across 10K+ records
+- **Firebase backend logic** (Firestore, Authentication) for order processing, package consolidation and shipment tracking
+- **Granular role-based admin permissions**
 
-Every module uses server-side pagination, filters, search and bulk actions, so tables stay fast with more than 10,000 records.
+## Order lifecycle
 
-## Architecture
-
-```mermaid caption="The order lifecycle the admin panel tracks"
+```mermaid caption="The lifecycle the admin panel manages"
 stateDiagram-v2
   [*] --> Ordered
   Ordered --> Purchased: staff buys for user
   Purchased --> AtWarehouse: package received
-  AtWarehouse --> Consolidated: packages combined
+  AtWarehouse --> Consolidated
   Consolidated --> Shipped
   Shipped --> Delivered
   Delivered --> [*]
 ```
 
-The panel is a React app with Redux Toolkit for state and React Bootstrap for UI. Firebase Firestore stores orders, packages and shipments, and Firebase Authentication plus role checks decide which admin can do what.
+## Impact
 
-## The hard part: big tables that stay fast
-
-Loading every order and filtering in the browser stops working long before 10,000 records. I kept paging, filtering and search on the server side, so each page loads only the rows it shows, and bulk actions run on the selected rows instead of the whole collection. Order processing, package consolidation and shipment tracking logic runs on Firebase, with permission checks per admin role.
-
-## Outcome
-
-- One place for staff to manage orders from purchase to delivery
-- Fast tables with paging, filters, search and bulk actions across 10K+ records
-- Role-based permissions so each admin sees only the actions they are allowed to take
-
-## What I would improve next
-
-- An audit log of who changed each order and when
-- Saved filter views for each team, such as "waiting at warehouse over 3 days"
+- **One place** for staff to manage every order from purchase to delivery
+- **Fast tables over 10K+ records** with server-side paging, filters, search and bulk actions
+- **Secure operations** with role-based permissions for each admin

@@ -8,6 +8,8 @@ Sources:
 - Code on this machine, read on 1–2 Dec 2026. Called **code** below.
 - Numbers marked `~` are resume estimates (`// VERIFY` in `master.js`). The owner chose to keep them as written.
 
+Owner decisions (7 Dec 2026): show every resume claim even where the local code does not show it; stack lists are the union of resume and code; numbers are resume numbers plus code facts; Methaq uses resume wording plus "key engineer on the claims modules", without team size; project pages use a short format.
+
 ## Identity
 
 - Name: Sahil Hirpara

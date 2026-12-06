@@ -6,30 +6,28 @@ shortTitle: Mini Social
 category: Marketplace
 status: Live
 period: "2024"
-summary: "A two-sided marketplace where brands launch paid content campaigns and creators apply, deliver and get reviewed. I built the multi-step campaign brief builder, both dashboards and the content review workflow."
-description: "Case study of a brand and creator campaign marketplace built with Next.js, MUI and Redux Toolkit: brief builder, dashboards and content review."
-role: Full stack developer, dashboards to campaign lifecycle
+summary: "A two-sided marketplace where brands launch advertising campaigns and creators discover and join them. Role-based dashboards, a multi-stage campaign lifecycle and real-time notifications cut content-approval turnaround by ~40%."
+description: "Case study: a brand and creator campaign marketplace built with Next.js, TypeScript, React Query, Node.js, MongoDB and Socket.IO."
+role: Full stack developer
 team: Opash Software product team
 featured: false
 highlights:
-  - value: "8 steps"
-    label: "In the campaign brief builder"
-  - value: "2 sides"
-    label: "Brand and creator dashboards"
   - value: "~40%"
     label: "Faster content approval"
   - value: "~50%"
     label: "Fewer redundant API calls"
-cardTech: [Next.js, MUI, Redux Toolkit, NextAuth]
+  - value: "8-step"
+    label: "Campaign brief builder"
+  - value: "2"
+    label: "Role-based dashboards"
+cardTech: [Next.js, TypeScript, React Query, Node.js, Socket.IO]
 stack:
   - group: Frontend
-    items: [Next.js, React, MUI, MUI X Data Grid, Redux Toolkit]
-  - group: Forms and content
-    items: [React Hook Form, Yup, rich text editor, file uploads]
-  - group: Auth
-    items: [NextAuth]
-  - group: Backend
-    items: [Node.js, MongoDB]
+    items: [Next.js, React.js, TypeScript, Tailwind CSS, Material UI, React Query, Redux Toolkit]
+  - group: Forms and auth
+    items: [React Hook Form, Yup, NextAuth]
+  - group: Backend and real time
+    items: [Node.js, MongoDB, Socket.IO]
 links:
   live: https://mini-social-rho.vercel.app
 publishedAt: "2026-11-30"
@@ -37,29 +35,20 @@ publishedAt: "2026-11-30"
 
 ## Overview
 
-Mini Social connects brands that want social content with creators who make it. A brand writes a campaign brief, sets the offer and timing, and opens it to creators. Creators request to join, submit content, post it and earn their reward once the brand approves.
+Mini Social connects brands that want social media content with creators who make it. Brands launch campaigns, creators request to join, deliver content and earn rewards once the brand approves.
 
-## The problem
+## What I built
 
-Briefs were long and inconsistent, so creators asked the same questions again and again. Brands lost track of who had joined, who had delivered and what still needed review. Both sides needed their own view of the same campaign.
+- **Two-sided marketplace** with separate brand and creator dashboards and automatic campaign activation once creator limits are reached
+- **8-step campaign brief builder**: brand, campaign, offer, creators, content, timing, questions and review
+- **Multi-stage campaign lifecycle** (draft, live, content review, completed) in Node.js and MongoDB with enforced status transitions and creator reward calculation
+- **Content review workflow** where brands approve or reject creator submissions with feedback
+- **Real-time notifications** and campaign status updates with Socket.IO
+- **Responsive, data-rich dashboards** with Next.js, TypeScript, Tailwind CSS and React Query server-state caching
 
-## What it does
+## Campaign lifecycle
 
-**For brands**
-
-- A guided **brief builder** in eight steps: brand, campaign, offer, creators, content, timing, questions for creators, and a final review
-- A dashboard of campaigns by stage, with automatic activation once the creator limit is reached
-- A content review queue to approve or reject each submission with feedback
-
-**For creators**
-
-- Sign-up and a dashboard with tabs for All, To-do, Deadlines, Content submitted, Complete and Issues
-- Modals to upload content, submit the post link and report an issue
-- Real-time status updates when a brand approves or rejects their work
-
-## Architecture
-
-```mermaid caption="The campaign lifecycle both dashboards read from"
+```mermaid caption="The lifecycle both dashboards read from"
 stateDiagram-v2
   [*] --> Draft
   Draft --> Live: brief published
@@ -69,24 +58,9 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-The app is a Next.js App Router project. MUI and MUI X Data Grid power the dashboards, Redux Toolkit holds campaign and brief state, and NextAuth handles sign-in for both roles. Each brief step is its own form with a React Hook Form instance and a Yup schema, so validation errors stay next to the field that caused them.
+## Impact
 
-## The hard part: a long form that does not lose work
-
-An eight-step brief is easy to abandon. Two choices made it usable:
-
-- **One store, many small forms.** Each step validates only its own fields and writes to the shared brief in Redux on "Next". Going back never re-validates the whole brief, and the review step reads everything from one place.
-- **Catch-all route.** The builder lives under one catch-all route, so each step has its own URL. Refresh and the browser back button work as people expect.
-
-## Outcome
-
-- Brands publish complete briefs in one guided flow instead of long email threads
-- Real-time notifications and campaign status updates cut content-approval turnaround for brands by about 40%
-- Caching server data on the client cut redundant API calls by about 50%
+- **~40% faster content approval** for brands with real-time notifications and status updates
+- **~50% fewer redundant API calls** with server-state caching
+- Briefs created in one guided flow instead of long email threads
 - Live at [mini-social-rho.vercel.app](https://mini-social-rho.vercel.app)
-
-## What I would improve next
-
-- Save drafts to the server after each step, not only in the client store
-- Add a reward history page for creators
-- End-to-end tests for the brief builder, since it is the main conversion path
