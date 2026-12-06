@@ -1,0 +1,171 @@
+---
+title: Building a RAG Chatbot That Knows When Not to Answer
+slug: rag-chatbot-that-knows-when-not-to-answer
+description: How I built a Node.js RAG chatbot with ChromaDB and Gemini that cites its sources and refuses to guess when retrieval confidence is low.
+publishedAt: "2026-10-04"
+category: AI Engineering
+tags:
+  - rag
+  - embeddings
+  - chromadb
+  - nodejs
+featured: true
+related:
+  - dialogflow-intents-vs-llm-fallback
+project: rag-system
+draft: false
+---
+
+Every RAG tutorial ends the same way: you upload a PDF, ask a question, and get a fluent answer. What they rarely show is the question the PDF cannot answer. The bot still answers, just as fluently, and now it is wrong.
+
+When I built my [RAG System](/projects/rag-system), the goal was a bot a support team could trust. That came down to three things: good chunks, a confidence gate before the model is called, and citations on every reply. This post walks through each one with the code I actually run.
+
+## The pipeline in one picture
+
+```mermaid caption="Two paths share one vector store. The gate decides whether the model is called at all."
+sequenceDiagram
+  participant U as User
+  participant API as Express API
+  participant E as Gemini embeddings
+  participant V as ChromaDB
+  participant L as Gemini Flash
+  U->>API: Question
+  API->>E: Embed question
+  E-->>API: 3072-dim vector
+  API->>V: Nearest 5 chunks
+  V-->>API: Chunks and distances
+  alt Average similarity below 0.72
+    API-->>U: Not confident, here are the closest sources
+  else Confident
+    API->>L: Context blocks, history, question
+    L-->>API: Answer
+    API-->>U: Answer with 3 cited sources
+  end
+```
+
+## Step 1: chunks that keep their meaning
+
+Retrieval can only be as good as the chunks. A chunk that starts mid-sentence or mixes two topics embeds badly and retrieves badly.
+
+My splitter works on sentences, not raw characters. It splits on paragraphs first, then on sentence endings, and packs sentences into a chunk until it reaches about 500 tokens. I approximate a token as 4 characters, which is close enough for English and avoids running a tokenizer on every upload.
+
+```js
+function chunkText(text, maxTokens = 500, overlapTokens = 50) {
+  const maxChars = maxTokens * 4;
+  const overlapChars = overlapTokens * 4;
+
+  const sentences = text
+    .split(/\n\s*\n/)
+    .flatMap((para) => para.split(/(?<=[.!?])\s+/))
+    .filter((s) => s.trim().length > 0);
+
+  const chunks = [];
+  let current = "";
+
+  for (const sentence of sentences) {
+    if (current && current.length + sentence.length + 1 > maxChars) {
+      chunks.push(current.trim());
+      current = current.slice(-overlapChars).trim() + " " + sentence;
+    } else {
+      current += (current ? " " : "") + sentence;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+
+  return chunks.filter((c) => c.length >= 20);
+}
+```
+
+Two details matter here:
+
+- **Overlap.** Each new chunk starts with the last 50 tokens of the previous one. A sentence like "This exclusion does not apply to..." keeps the clause before it.
+- **Tiny chunks are dropped.** Headers and page numbers that survive extraction would otherwise become chunks that match everything a little.
+
+For websites, the crawler removes navigation, headers, footers, sidebars, cookie banners and forms before extracting text, and prefers the `article` or `main` element when there is one. Without that, every page of a site embeds the same menu text, and every question retrieves the menu.
+
+## Step 2: turn distance into a score you can reason about
+
+ChromaDB returns cosine **distance**: 0 means identical, 2 means opposite. Distances are hard to explain to a product owner. Similarity scores between 0 and 1 are easy, so I convert them:
+
+```js
+const sources = results.documents.map((doc, i) => ({
+  chunk: doc,
+  score: 1 - results.distances[i] / 2,
+  sourceType: results.metadatas[i]?.sourceType,
+  sourceName: results.metadatas[i]?.sourceName,
+}));
+
+const confidence = sources.reduce((sum, s) => sum + s.score, 0) / sources.length;
+```
+
+I average the top 5 rather than using only the best match. One lucky chunk can score well on a keyword overlap. Five chunks that all score well mean the topic is really covered.
+
+## Step 3: the confidence gate
+
+This is the part most demos skip:
+
+```js
+if (confidence < config.rag.confidenceThreshold) {
+  return {
+    response:
+      "I'm not confident I have the right information to answer this question accurately. " +
+      "The closest information I found may not be relevant.",
+    sources: sources.slice(0, 3),
+    confidence,
+  };
+}
+```
+
+Below 0.72, the model is **never called**. That has three effects:
+
+1. The bot cannot invent an answer from its general knowledge, because it never gets the chance.
+2. The user still sees the three closest sources, so they can check for themselves.
+3. Questions that fail the gate are a to-do list for whoever trains the bot: they show exactly which content is missing.
+
+The threshold is one config value, 0.72 in my setup. Treat it as a starting point, not a universal constant: the right number depends on the embedding model and on your documents. Ask questions you know are covered and questions you know are not, look at the scores, and put the threshold in the gap between them.
+
+## Step 4: a prompt that keeps the model inside the context
+
+Above the gate, the retrieved chunks go to the model as numbered blocks:
+
+```js
+const contextChunks = sources
+  .map((s, i) => `[Source ${i + 1}]: ${s.chunk}`)
+  .join("\n\n");
+
+const messages = [
+  {
+    role: "system",
+    content: `You are an intelligent AI assistant. Answer the user's question based ONLY on the provided context.
+If the context doesn't contain enough information to answer the question, say so honestly.
+Be concise, accurate, and helpful. If you reference information, indicate which source it came from.
+
+CONTEXT:
+${contextChunks}`,
+  },
+  ...conversationHistory.slice(-6),
+  { role: "user", content: query },
+];
+```
+
+- **Numbered sources** let the model say "according to Source 2", and the UI shows the same three sources under the answer.
+- **The last six messages** give follow-up questions enough context ("what about for a second car?") without letting long chats bloat every request.
+- **Temperature 0.3** keeps answers factual. This is a support bot, not a copywriter.
+
+## Choosing the provider
+
+The code uses the OpenAI SDK, but points it at Gemini's OpenAI-compatible endpoint. Gemini's free tier runs `gemini-embedding-001` for embeddings and a Flash model for answers. Moving to paid OpenAI models is a change of base URL, model names and embedding dimension in config, with no code changes. When you prototype on a budget, that flexibility matters more than any single model.
+
+One warning: if you change the embedding model, you must re-embed everything. Vectors from different models live in different spaces, and mixing them in one collection silently ruins retrieval.
+
+## What it bought me
+
+Adding the gate and citations cut hallucinated answers by about 30% in my testing. More importantly, the remaining mistakes became visible: a low-confidence reply with sources attached is something a user can work with. A confident wrong answer is not.
+
+## What I would add next
+
+- **Hybrid search.** Insurance questions are full of policy numbers and product codes. Keyword search (BM25) finds those better than vectors, so I would combine both and rerank.
+- **An evaluation set.** A fixed list of questions with expected sources, run before and after every change to chunking, prompts or models.
+- **Streaming.** Sending tokens as they arrive makes a 3-second answer feel instant.
+
+The code is on [GitHub](https://github.com/SahilHirpara45/RAG-System), and the [case study](/projects/rag-system) covers the training side and the rest of the app.

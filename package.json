@@ -1,26 +1,48 @@
 {
-  "name": "sahil-portfolio",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
-  }
+    "name":  "sahil-portfolio",
+    "version":  "0.1.0",
+    "private":  true,
+    "scripts":  {
+                    "dev":  "next dev",
+                    "build":  "next build",
+                    "prebuild":  "tsx scripts/check-content.ts \u0026\u0026 tsx scripts/check-public-copy.ts",
+                    "start":  "next start",
+                    "lint":  "eslint . --max-warnings 0",
+                    "typecheck":  "next typegen \u0026\u0026 tsc --noEmit",
+                    "check":  "tsx scripts/check-content.ts \u0026\u0026 tsx scripts/check-public-copy.ts",
+                    "test:e2e":  "playwright test"
+                },
+    "dependencies":  {
+                         "clsx":  "^2.1.1",
+                         "cmdk":  "^1.1.1",
+                         "github-slugger":  "^2.0.0",
+                         "gray-matter":  "^4.0.3",
+                         "mermaid":  "^12.4.1",
+                         "next":  "16.4.6",
+                         "next-mdx-remote":  "^6.0.0",
+                         "react":  "19.3.0",
+                         "react-dom":  "19.3.0",
+                         "rehype-pretty-code":  "^0.14.6",
+                         "rehype-slug":  "^6.0.0",
+                         "remark-gfm":  "^4.0.1",
+                         "resend":  "^6.41.0",
+                         "shiki":  "^4.6.0",
+                         "zod":  "^4.6.7"
+                     },
+    "devDependencies":  {
+                            "@axe-core/playwright":  "^4.14.1",
+                            "@playwright/test":  "^1.65.1",
+                            "@tailwindcss/turbopack":  "4.3.3",
+                            "@types/node":  "^20",
+                            "@types/react":  "^19",
+                            "@types/react-dom":  "^19",
+                            "eslint":  "^9",
+                            "eslint-config-next":  "16.4.6",
+                            "tailwindcss":  "4.3.3",
+                            "tsx":  "^4.23.15",
+                            "typescript":  "^5"
+                        },
+    "engines":  {
+                    "node":  "\u003e=20.9"
+                }
 }
