@@ -56,15 +56,15 @@ export default async function Home() {
       <section className="relative overflow-hidden border-b border-border">
         <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden />
         <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden />
-        <div className="container-site relative grid items-center gap-14 pt-14 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+        <div className="container-site relative grid items-center gap-14 pt-14 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.3fr_1fr] lg:gap-12">
           <div>
             <div className="fade-up mb-6 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ "--i": 0 } as React.CSSProperties}>
               <StatusDot label="Open to new roles" />
               <span className="eyebrow">{site.eyebrow}</span>
             </div>
-            <h1 className="h1 fade-up" style={{ "--i": 1 } as React.CSSProperties}>
-              Full stack products and <span className="serif-accent">AI systems</span> that hold
-              up in production.
+            <h1 className="h1 fade-up text-[clamp(2.25rem,5vw,3.75rem)]" style={{ "--i": 1 } as React.CSSProperties}>
+              Full stack products, <span className="serif-accent">AI agents</span> and RAG
+              systems that hold up in production.
             </h1>
             <p className="fade-up mt-6 max-w-xl text-lg text-muted md:text-xl" style={{ "--i": 2 } as React.CSSProperties}>
               I&apos;m {site.name}, a {site.jobTitle} with {site.yearsLine} of experience.{" "}
@@ -160,7 +160,7 @@ export default async function Home() {
             id="work-heading"
             eyebrow="Selected work"
             title="Projects with real users and real rules"
-            description="Insurance workflows, applied AI and marketplaces. Each case study covers the problem, what I built, the hardest part and what I would do next."
+            description="Insurance platforms, AI agents, RAG and marketplaces. Each case study shows what I built, the impact in numbers and the stack."
             action={
               <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
                 All projects <ArrowRightIcon size={14} />

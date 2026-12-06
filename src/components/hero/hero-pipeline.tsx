@@ -96,12 +96,12 @@ export function HeroPipeline() {
               <p className="font-mono text-[10px] text-muted">+ Next.js</p>
             </div>
             <div>
-              <p className="text-sm font-semibold text-fg">RAG</p>
-              <p className="font-mono text-[10px] text-muted">+ citations</p>
+              <p className="text-sm font-semibold text-fg">Agents</p>
+              <p className="font-mono text-[10px] text-muted">+ tool calling</p>
             </div>
             <div>
-              <p className="text-sm font-semibold text-fg">Claims</p>
-              <p className="font-mono text-[10px] text-muted">+ approvals</p>
+              <p className="text-sm font-semibold text-fg">RAG</p>
+              <p className="font-mono text-[10px] text-muted">+ citations</p>
             </div>
           </div>
         </div>

@@ -8,7 +8,7 @@ export const contentType = "image/png";
 export default async function Image() {
   return renderOg({
     eyebrow: `${site.jobTitle} · ${site.yearsLine}`,
-    title: "Full stack products and AI systems that hold up in production.",
-    footer: "MERN · Next.js · TypeScript · RAG · LLMs",
+    title: "Full stack products, AI agents and RAG systems that hold up in production.",
+    footer: "MERN · Next.js · TypeScript · AI agents · RAG · LLMs",
   });
 }

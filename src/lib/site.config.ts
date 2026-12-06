@@ -6,11 +6,11 @@ export const site = {
   initials: "SH",
   jobTitle: "Full Stack AI Engineer",
   eyebrow: "Full Stack AI Engineer · 4.5+ years",
-  headline: "Full stack products and AI systems that hold up in production.",
+  headline: "Full stack products, AI agents and RAG systems that hold up in production.",
   subheadline:
-    "I build MERN and Next.js platforms for insurance, fintech and marketplace clients, and ship Generative AI features on top of them.",
+    "I build MERN and Next.js platforms for insurance, fintech and marketplace clients, and ship Generative AI on top of them: AI agents with tool calling, RAG pipelines and LLM features.",
   supporting:
-    "Most recently: claim approval chains, third-party recovery and salvage workflows for a UAE motor insurer, and a RAG chatbot that cites its sources and says when it is not sure.",
+    "Most recently: claim approval chains, third-party recovery and salvage workflows for a UAE motor insurer, a RAG engine that cites its sources, and an insurance AI agent that hands off to a human when it is not sure.",
   locationLine: "Surat, India · Open to remote and relocation",
   locality: "Surat",
   region: "Gujarat",
@@ -18,9 +18,9 @@ export const site = {
   company: "Opash Software",
   yearsLine: "4.5+ years",
   summary:
-    "Full Stack AI Engineer with 4.5+ years of experience building web apps with the MERN stack, Next.js and TypeScript, and shipping Generative AI features with LLMs, Retrieval-Augmented Generation (RAG) and semantic search. I have delivered insurance and marketplace platforms for international clients, including on-site work in the UAE.",
+    "Full Stack AI Engineer with 4.5+ years of experience building web apps with the MERN stack, Next.js and TypeScript, and shipping Generative AI with LLMs, AI agents, tool calling, Retrieval-Augmented Generation (RAG) and semantic search. I have delivered insurance and marketplace platforms for international clients, including on-site work in the UAE.",
   metaDescription:
-    "Sahil Hirpara, Full Stack AI Engineer in Surat. MERN, Next.js, TypeScript, RAG and LLM features for insurance, fintech and marketplace products.",
+    "Sahil Hirpara, Full Stack AI Engineer in Surat. MERN, Next.js, TypeScript, AI agents, RAG and LLM features for insurance, fintech and marketplace products.",
   contactBand:
     "Open to Full Stack, MERN and AI Engineer roles. Remote, hybrid or relocation.",
   roles: [
@@ -36,6 +36,9 @@ export const site = {
     "Node.js",
     "Express.js",
     "MongoDB",
+    "AI agents",
+    "Agentic AI",
+    "Tool calling",
     "Retrieval-Augmented Generation",
     "Large Language Models",
     "Vector databases",
@@ -71,7 +74,7 @@ export const snapshot = [
     label: "Core stack",
     value: "React, Next.js, TypeScript, Node.js, MongoDB",
   },
-  { label: "AI", value: "RAG, embeddings, LLM APIs, vector search" },
+  { label: "AI", value: "AI agents, tool calling, RAG, LLM APIs" },
 ] as const;
 
 export const pillars = [
@@ -81,9 +84,9 @@ export const pillars = [
     tags: ["Approval chains", "State rules", "RBAC"],
   },
   {
-    title: "Applied AI",
-    body: "RAG pipelines from ingestion to answer: crawling, chunking, embeddings, vector search, confidence thresholds and source citations.",
-    tags: ["RAG", "Embeddings", "ChromaDB"],
+    title: "AI agents and RAG",
+    body: "AI agents that call tools, follow guardrails and hand off to a human when unsure, plus RAG pipelines from ingestion to cited answer: crawling, chunking, embeddings and vector search.",
+    tags: ["AI agents", "Tool calling", "RAG"],
   },
   {
     title: "Frontend at scale",

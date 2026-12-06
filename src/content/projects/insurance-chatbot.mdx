@@ -1,29 +1,29 @@
 ---
 slug: insurance-chatbot
 order: 5
-title: AI Insurance Chatbot with Live Agent Handoff
-shortTitle: Insurance Chatbot
-category: Conversational AI
+title: AI Insurance Agent with Human Handoff
+shortTitle: Insurance AI Agent
+category: AI Agent
 status: Delivered
 period: "2024"
-summary: "A Dialogflow chatbot for insurance workflows: claim status, policy FAQs, document checklists and car insurance quotes, with Node.js webhook fulfillment, an AI knowledge base and automatic handoff to a live agent when confidence is low."
-description: "Case study: an insurance chatbot with Dialogflow intents, Node.js webhook fulfillment, OpenAI knowledge-base answers and a live agent desk."
-role: Sole engineer, chatbot, backend and agent desk
+summary: "An AI agent for insurance that decides how to handle each customer: run a guided quote or claim flow, call tools for live data, answer from the company knowledge base, or hand the chat to a human agent when confidence is low. Built with Dialogflow, Node.js and OpenAI."
+description: "Case study: an insurance AI agent with tool calling, an AI knowledge base, confidence-based routing and human-in-the-loop handoff."
+role: Sole engineer, agent, backend and agent desk
 team: Personal build
 featured: false
 highlights:
+  - value: "4"
+    label: "Routes: flow, tools, knowledge, human"
   - value: "6"
     label: "Insurance lines supported"
-  - value: "8-step"
-    label: "Guided quote flow"
   - value: "Real time"
-    label: "Live agent handoff"
+    label: "Human handoff with full history"
   - value: "24/7"
     label: "Automated first response"
-cardTech: [Dialogflow, Node.js, OpenAI, React, Socket.IO]
+cardTech: [AI agent, Dialogflow, Node.js, OpenAI, Socket.IO]
 stack:
-  - group: Conversational AI
-    items: [Dialogflow, custom intents and entities, OpenAI API, embeddings]
+  - group: AI agent
+    items: [Dialogflow, intents and entities, tool calling via webhooks, OpenAI API, embeddings]
   - group: Backend
     items: [Node.js, Express.js, MongoDB, Socket.IO, JWT]
   - group: Frontend
@@ -33,32 +33,33 @@ publishedAt: "2026-11-30"
 
 ## Overview
 
-An AI assistant for an insurance company that handles guided conversations like quotes, answers open questions from the company's own content, and passes the chat to a human agent whenever it is not confident.
+An AI agent for an insurance company. For every message it decides the next step: run a guided flow, call a tool to fetch live data, answer from the company's own content, or bring in a human. It never guesses when it is not confident.
 
 ## What I built
 
-- **Dialogflow chatbot** for insurance workflows (claim status, policy FAQs, document checklists) with custom intents and entities
-- **Node.js webhook fulfillment** for real-time, user-specific answers
-- **Guided car insurance quote flow** with quick-reply chips: year, make, model, trim, then contact details
-- **AI knowledge base**: website and document content turned into embeddings, so open questions get answers from the company's own content
-- **Confidence-based handoff** to a human agent when the AI is not sure
+- **Agent routing**: Dialogflow intents and entities classify each message, and the agent picks the right path for insurance workflows such as claim status, policy FAQs, document checklists and quotes
+- **Tool calling through Node.js webhooks**: tools fetch live, user-specific data, such as vehicle years, makes, models and trims for a quote, and return them as quick-reply options
+- **Guided car insurance quote flow** in 8 steps, from vehicle details to contact details
+- **AI knowledge base tool**: website and document content turned into embeddings, so open questions get answers from the company's own content
+- **Confidence guardrail with human-in-the-loop**: when the AI is not sure, the chat moves to a human agent instead of guessing
 - **Live agent desk** in React with real-time chat over Socket.IO, contact list and full conversation history
 
-## How it works
+## How the agent decides
 
-```mermaid caption="Known intents go to Dialogflow, open questions to the knowledge base, and low confidence to a person."
+```mermaid caption="The agent routes every message to a flow, a tool, the knowledge base or a human."
 flowchart TD
-  MSG[Customer message] --> DF{Dialogflow intent}
-  DF -- Quote or claim --> FLOW[Guided flow with chips]
-  DF -- Open question --> KB[AI knowledge base]
+  MSG[Customer message] --> AG{Agent decides}
+  AG -- Guided task --> FLOW[Quote or claim flow]
+  FLOW --> TOOLS[Tools fetch live data]
+  AG -- Open question --> KB[Knowledge base tool]
   KB --> CONF{Confident?}
   CONF -- Yes --> ANS[AI answer]
-  CONF -- No --> AGENT[Live agent desk]
-  FLOW --> AGENT
+  CONF -- No --> HUMAN[Human agent]
+  AG -- Asks for a person --> HUMAN
 ```
 
 ## Impact
 
 - **Instant answers around the clock** for common insurance questions
-- **Complete leads**: vehicle and contact details collected before an agent joins
-- **No guessing**: low-confidence questions go straight to a person, with the full chat history
+- **Complete leads**: vehicle and contact details collected by the agent before a human joins
+- **Safe by design**: low-confidence questions go straight to a person, with the full chat history

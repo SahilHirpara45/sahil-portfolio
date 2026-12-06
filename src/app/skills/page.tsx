@@ -22,7 +22,7 @@ const evidence: Record<string, { label: string; href: string }[]> = {
   ],
   ai: [
     { label: "RAG System", href: "/projects/rag-system" },
-    { label: "Insurance chatbot", href: "/projects/insurance-chatbot" },
+    { label: "Insurance AI agent", href: "/projects/insurance-chatbot" },
   ],
   data: [
     { label: "ChromaDB + MongoDB in the RAG System", href: "/projects/rag-system" },

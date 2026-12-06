@@ -3,7 +3,7 @@ export const projectCategories = [
   "Applied AI",
   "Marketplace",
   "Admin Platform",
-  "Conversational AI",
+  "AI Agent",
 ] as const;
 
 export const projectStatuses = ["Live in production", "Open source", "Live", "Delivered"] as const;

@@ -19,7 +19,7 @@ export default async function ProjectsPage() {
           as="h1"
           eyebrow="Projects"
           title="Case studies"
-          description="Five products I built or helped build, written up the way I would explain them in an interview: the problem, what I built, the hardest part and what I would improve next."
+          description="Five products I built and shipped: a UAE insurance claims platform, an AI agent, a RAG engine, a creator marketplace and a courier admin. Each one shows what I built, the impact and the stack."
         />
         <div className="grid gap-5 md:grid-cols-2">
           {projects.map((p, i) => (
